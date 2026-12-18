@@ -1,0 +1,13 @@
+uuid: 11dbae8a-4537-48c8-b459-83ac7da4678a
+langcode: en
+status: true
+dependencies:
+  module:
+    - node
+_core:
+  default_config_hash: cNUf0MvTLWE5jshuEe94Z-CWpnKYMgWk1ki3lHIqjmY
+id: node_unpromote_action
+label: 'Unpromote content'
+type: node
+plugin: node_unpromote_action
+configuration: {  }

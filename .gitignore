@@ -1,0 +1,34 @@
+# Installed by Composer: rebuild with `ddev composer install`.
+/vendor/
+/web/core/
+/web/modules/contrib/
+/web/themes/contrib/
+/web/profiles/contrib/
+/web/libraries/
+/drush/Commands/contrib/
+
+# Scaffold files Composer writes into the web root.
+/web/*
+!/web/modules/
+!/web/themes/
+!/web/sites/
+/web/sites/*
+!/web/sites/default/
+/web/sites/default/*
+!/web/sites/default/default.settings.php
+
+# Local secrets and environment.
+/web/sites/default/settings*.php
+!/web/sites/default/default.settings.php
+/web/sites/default/files/
+/scripts/publish.env
+.env
+*.sql
+*.sql.gz
+/.ddev/db_snapshots/
+/.vscode/
+
+# Build output and scratch work (the static site is rebuilt on every publish).
+/static/
+/drafts/
+/tmp-*

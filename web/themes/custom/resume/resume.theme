@@ -1,0 +1,173 @@
+<?php
+
+/**
+ * @file
+ * Theme functions for the Resume theme.
+ */
+
+use Drupal\Core\Render\Markup;
+use Drupal\node\NodeInterface;
+
+/**
+ * Facts used for page metadata: description, social cards and JSON-LD.
+ *
+ * Keep these in step with the resume on node/1.
+ */
+function _resume_profile(): array {
+  return [
+    'name' => 'Mike Kennedy',
+    'given_name' => 'Mike',
+    'family_name' => 'Kennedy',
+    'job_title' => 'Senior Drupal Developer',
+    'employer' => 'CACI International Inc',
+    'description' => 'Senior Drupal developer with 14 years building secure, accessible federal (.gov) websites: migrations, Drupal 8 to 11 upgrades, USWDS theming and Section 508.',
+    'photo' => '/sites/default/files/profile/mike-kennedy.jpg',
+    'same_as' => [
+      'https://www.linkedin.com/in/mdkennedy1',
+      'https://github.com/mdken',
+    ],
+    'alumni_of' => ['George Mason University', 'Virginia Tech'],
+    'knows_about' => [
+      'Drupal',
+      'PHP',
+      'Twig',
+      'U.S. Web Design System (USWDS)',
+      'Section 508 accessibility',
+      'Content migration',
+      'Agile delivery',
+    ],
+  ];
+}
+
+/**
+ * The node being viewed, if any.
+ */
+function _resume_current_node(): ?NodeInterface {
+  $node = \Drupal::routeMatch()->getParameter('node');
+  return $node instanceof NodeInterface ? $node : NULL;
+}
+
+/**
+ * Implements hook_preprocess_html().
+ *
+ * Tab titles: "Mike Kennedy · Resume" on the front page and
+ * "Accessibility · Mike Kennedy" on other pages.
+ */
+function resume_preprocess_html(array &$variables): void {
+  $site_name = \Drupal::config('system.site')->get('name');
+  $node = _resume_current_node();
+  if (\Drupal::service('path.matcher')->isFrontPage()) {
+    $title = $node ? $site_name . ' · ' . $node->label() : $site_name;
+  }
+  elseif ($node) {
+    $title = $node->label() . ' · ' . $site_name;
+  }
+  else {
+    return;
+  }
+  $variables['head_title'] = ['title' => $title];
+}
+
+/**
+ * Implements hook_preprocess_page().
+ *
+ * Footer links, with aria-current on the page being viewed.
+ */
+function resume_preprocess_page(array &$variables): void {
+  $is_front = \Drupal::service('path.matcher')->isFrontPage();
+  $path = \Drupal::service('path_alias.manager')
+    ->getAliasByPath(\Drupal::service('path.current')->getPath());
+  $links = [
+    ['href' => '/', 'text' => 'Resume', 'current' => $is_front],
+    ['href' => '/Mike-Kennedy-Resume.pdf', 'text' => 'Resume (PDF)', 'current' => FALSE],
+    ['href' => '/accessibility', 'text' => 'Accessibility', 'current' => $path === '/accessibility'],
+  ];
+  $variables['footer_links'] = $links;
+  $variables['year'] = date('Y');
+  $variables['#cache']['contexts'][] = 'url.path';
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Adds a meta description, Open Graph and Twitter card tags to every node
+ * page, and schema.org Person data (JSON-LD) to the front page. URLs are
+ * absolute for the local site; the static exporter rewrites them to the
+ * public address.
+ */
+function resume_page_attachments_alter(array &$attachments): void {
+  $node = _resume_current_node();
+  if (!$node) {
+    return;
+  }
+  $profile = _resume_profile();
+  $base = \Drupal::request()->getSchemeAndHttpHost();
+  $is_front = \Drupal::service('path.matcher')->isFrontPage();
+  $theme_path = \Drupal::service('extension.list.theme')->getPath('resume');
+
+  $url = $is_front ? $base . '/' : $node->toUrl('canonical', ['absolute' => TRUE])->toString();
+  $title = $is_front ? $profile['name'] . ' · Resume' : $node->label() . ' · ' . $profile['name'];
+  $summary = $node->hasField('body') ? trim((string) $node->get('body')->summary) : '';
+  $description = $is_front || $summary === '' ? $profile['description'] : $summary;
+  $image = $base . '/' . $theme_path . '/images/share.png';
+
+  $tags = [
+    ['name' => 'description', 'content' => $description],
+    ['property' => 'og:type', 'content' => $is_front ? 'profile' : 'website'],
+    ['property' => 'og:site_name', 'content' => $profile['name']],
+    ['property' => 'og:title', 'content' => $title],
+    ['property' => 'og:description', 'content' => $description],
+    ['property' => 'og:url', 'content' => $url],
+    ['property' => 'og:image', 'content' => $image],
+    ['property' => 'og:image:width', 'content' => '1200'],
+    ['property' => 'og:image:height', 'content' => '630'],
+    ['property' => 'og:image:alt', 'content' => $profile['name'] . ', ' . $profile['job_title']],
+    ['name' => 'twitter:card', 'content' => 'summary_large_image'],
+  ];
+  if ($is_front) {
+    $tags[] = ['property' => 'profile:first_name', 'content' => $profile['given_name']];
+    $tags[] = ['property' => 'profile:last_name', 'content' => $profile['family_name']];
+  }
+  foreach ($tags as $i => $attributes) {
+    $attachments['#attached']['html_head'][] = [
+      ['#tag' => 'meta', '#attributes' => $attributes],
+      'resume_meta_' . $i,
+    ];
+  }
+
+  if ($is_front) {
+    $person = [
+      '@context' => 'https://schema.org',
+      '@type' => 'Person',
+      'name' => $profile['name'],
+      'givenName' => $profile['given_name'],
+      'familyName' => $profile['family_name'],
+      'jobTitle' => $profile['job_title'],
+      'worksFor' => ['@type' => 'Organization', 'name' => $profile['employer']],
+      'description' => $profile['description'],
+      'url' => $base . '/',
+      'image' => $base . $profile['photo'],
+      'address' => [
+        '@type' => 'PostalAddress',
+        'addressLocality' => 'Washington',
+        'addressRegion' => 'DC',
+        'addressCountry' => 'US',
+      ],
+      'alumniOf' => array_map(
+        fn($school) => ['@type' => 'CollegeOrUniversity', 'name' => $school],
+        $profile['alumni_of']
+      ),
+      'knowsAbout' => $profile['knows_about'],
+      'sameAs' => $profile['same_as'],
+    ];
+    $json = json_encode($person, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRETTY_PRINT);
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#attributes' => ['type' => 'application/ld+json'],
+        '#value' => Markup::create($json),
+      ],
+      'resume_person_jsonld',
+    ];
+  }
+}

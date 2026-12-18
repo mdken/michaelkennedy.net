@@ -1,0 +1,9 @@
+name: Resume
+type: theme
+description: 'Minimal single-page resume theme.'
+core_version_requirement: ^11
+base theme: stable9
+libraries:
+  - resume/global
+regions:
+  content: Content

@@ -1,0 +1,27 @@
+# Written by scripts/export-static.py from scripts/htaccess.template.
+# Edit the template, not the copy on the server: publish.sh overwrites it.
+# (Namecheap already redirects http:// to https:// in front of this server.)
+
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+Options -Indexes
+
+# One address for the site: send every other host name to @@HOST@@.
+# Certificate renewals (/.well-known/) are left alone.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTP_HOST} !^@@HOST_RE@@$ [NC]
+  RewriteRule ^ https://@@HOST@@%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Security headers. The site runs no JavaScript and loads nothing from other
+# sites, so the content security policy only allows its own styles and images.
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+</IfModule>

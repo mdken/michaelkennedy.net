@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Single-column page: the content region, then a small site footer.
+ *
+ * The skip link in html.html.twig targets #main-content.
+ */
+#}
+<main class="resume" id="main-content" tabindex="-1">
+  {{ page.content }}
+</main>
+<footer class="site-footer">
+  <nav aria-label="Site">
+    <ul>
+      {% for link in footer_links %}
+        <li><a href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.text }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <p>© {{ year }} Mike Kennedy</p>
+</footer>

@@ -1,0 +1,20 @@
+uuid: 1f0a44da-ac15-4165-a815-d7b809a764c8
+langcode: en
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - resume
+id: resume_content
+theme: resume
+region: content
+weight: 0
+provider: null
+plugin: system_main_block
+settings:
+  id: system_main_block
+  label: ''
+  label_display: '0'
+  provider: system
+visibility: {  }
